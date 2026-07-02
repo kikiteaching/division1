@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>遊樂場分組玩遊戲</title>
+    <style>
+        :root {
+            --primary: #4A90E2;
+            --secondary: #FF6B6B;
+            --accent: #FFD166;
+            --bg: #F0F8FF;
+            --text: #333333;
+            --correct: #06D6A0;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', 'Chalkboard SE', 'Microsoft JhengHei', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            font-size: 22px;
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            box-sizing: border-box;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            height: 96vh;
+            max-height: 96vh;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            position: relative;
+            padding: 20px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .scene {
+            display: none;
+            flex-direction: column;
+            height: 100%;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.5s ease-in-out;
+            position: relative;
+            text-align: center;
+            width: 100%;
+        }
+
+        .scene.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 {
+            color: var(--primary);
+            text-align: center;
+            font-size: 28px;
+            margin: 0 0 10px 0;
+        }
+
+        p { line-height: 1.4; margin: 5px 0; }
+
+        .btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #2A70C2;
+            transition: all 0.1s;
+            margin: 5px;
+            font-family: inherit;
+        }
+
+        .btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #2A70C2;
+        }
+
+        .btn-next {
+            position: absolute;
+            bottom: 5px;
+            right: 5px;
+            background-color: var(--correct);
+            box-shadow: 0 4px 0 #05A077;
+            display: none;
+            z-index: 50;
+        }
+
+        .btn-action {
+            background-color: var(--accent);
+            color: #333;
+            box-shadow: 0 4px 0 #D4A73D;
+        }
+
+        .speaker-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            font-size: 32px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            box-shadow: none;
+            transition: transform 0.2s;
+            z-index: 50;
+        }
+        .speaker-btn:active { transform: scale(0.8); }
+
+        input {
+            font-size: 24px;
+            text-align: center;
+            width: 50px;
+            height: 40px;
+            border: 3px solid #ccc;
+            border-radius: 8px;
+            margin: 0 5px;
+            font-family: inherit;
+            color: var(--primary);
+            font-weight: bold;
+        }
+        input:focus { border-color: var(--primary); outline: none; }
+        input.correct { border-color: var(--correct); background-color: #E6FFF7; }
+
+        /* 場景 1 排版樣式 */
+        .scene1-layout {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            margin: 5px 0;
+            width: 100%;
+            flex: 1;
+            min-height: 0;
+        }
+        .image-left {
+            flex: 1;
+            max-width: 50%;
+            display: flex;
+            justify-content: center;
+            height: 100%;
+            align-items: center;
+        }
+        .image-left svg {
+            width: 100%;
+            max-height: 260px;
+            border-radius: 12px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .grid-kids {
+            display: grid;
+            grid-template-columns: repeat(5, 40px);
+            gap: 5px;
+            justify-content: center;
+            font-size: 32px;
+        }
+
+        .equation-box {
+            text-align: center;
+            background: #FFF5F5;
+            padding: 10px;
+            border-radius: 12px;
+            margin-bottom: 5px;
+            width: 90%;
+        }
+
+        /* 數字鍵盤樣式 */
+        #number-pad {
+            position: absolute;
+            bottom: -350px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            max-width: 500px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 -5px 25px rgba(0,0,0,0.2);
+            transition: bottom 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 10000;
+            padding: 15px;
+            box-sizing: border-box;
+            border-radius: 20px 20px 0 0;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+        #number-pad.show { bottom: 0; }
+        .pad-btn {
+            background: var(--primary); color: white; font-size: 28px; border: none;
+            border-radius: 12px; padding: 10px 0; font-weight: bold;
+            box-shadow: 0 4px 0 #2A70C2; cursor: pointer; font-family: inherit;
+        }
+        .pad-btn:active { transform: translateY(4px); box-shadow: 0 0 0 #2A70C2; }
+        .pad-btn.action-btn { background: var(--accent); color: #333; box-shadow: 0 4px 0 #D4A73D; }
+        .pad-btn.delete-btn { background: var(--secondary); color: white; box-shadow: 0 4px 0 #C94C4C; }
+        input.active-input { border-color: var(--accent) !important; box-shadow: 0 0 10px rgba(255, 209, 102, 0.8); background-color: #FFFDF0; }
+
+        /* 場景拖曳與分組樣式 */
+        .drag-area {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            min-height: 50px;
+            justify-content: center;
+            padding: 8px;
+            background: #f9f9f9;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            width: 90%;
+        }
+        .kid {
+            font-size: 35px;
+            cursor: grab;
+            user-select: none;
+            position: relative;
+            z-index: 10;
+        }
+        .kid:active { cursor: grabbing; }
+
+        .groups-container {
+            display: flex;
+            justify-content: space-around;
+            gap: 15px;
+            margin-top: 5px;
+            width: 100%;
+        }
+        .group-box {
+            width: 140px;
+            min-height: 130px;
+            border: 3px dashed #ccc;
+            border-radius: 15px;
+            display: flex;
+            flex-wrap: wrap;
+            align-content: flex-start;
+            justify-content: center;
+            padding: 5px;
+            transition: all 0.3s;
+            box-sizing: border-box;
+            gap: 2px;
+        }
+        .group-box.circled {
+            border: 4px solid var(--secondary);
+            border-radius: 50%;
+            background-color: #FFF0F0;
+        }
+        .verify-text {
+            display: none;
+            color: var(--secondary);
+            font-weight: bold;
+            text-align: center;
+            font-size: 26px;
+            margin-top: 5px;
+        }
+
+        .grid-72 {
+            display: grid;
+            grid-template-columns: repeat(9, 20px);
+            gap: 2px 4px;
+            justify-content: center;
+            font-size: 16px;
+            line-height: 1;
+            margin: 5px 0;
+            background: #f9f9f9;
+            padding: 8px 15px;
+            border-radius: 12px;
+            border: 2px dashed #ccc;
+        }
+
+        /* 直式樣式 */
+        .vertical-math {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 30px;
+            margin-top: 5px;
+        }
+        .v-row {
+            display: flex;
+            height: 38px;
+            align-items: stretch;
+            justify-content: center;
+        }
+        .v-cell {
+            width: 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        .v-cell-narrow { width: 15px; }
+        .v-input {
+            width: 32px;
+            height: 32px;
+            font-size: 26px;
+            padding: 0;
+            margin: 0;
+            border: 2px solid #aaa;
+            text-align: center;
+        }
+        .v-bracket {
+            border-top: 3px solid black;
+            border-left: 3px solid black;
+            border-top-left-radius: 8px;
+            box-sizing: border-box;
+        }
+        .v-line-top { border-top: 3px solid black; }
+        .v-line-bottom { border-bottom: 3px solid black; }
+        .highlight { background-color: #FFF3CD !important; transition: background 0.3s; }
+
+        /* 場景 6 標籤拖曳樣式 */
+        .scene6-layout {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 30px;
+            margin-top: 15px;
+        }
+        .static-vertical {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 32px;
+            font-weight: bold;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            position: relative;
+        }
+        .label-drop-zone {
+            width: 90px;
+            height: 40px;
+            border: 3px dashed #bbb;
+            border-radius: 8px;
+            position: absolute;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 18px;
+            color: #999;
+            background: rgba(255,255,255,0.8);
+            font-family: 'Microsoft JhengHei', sans-serif;
+        }
+        #zone-quotient { top: -50px; right: -10px; }
+        #zone-divisor { top: 5px; left: -110px; }
+        #zone-dividend { top: 5px; right: -15px; }
+
+        .labels-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .drag-label {
+            background-color: var(--primary);
+            color: white;
+            padding: 8px 16px;
+            font-size: 20px;
+            border-radius: 8px;
+            cursor: grab;
+            user-select: none;
+            text-align: center;
+            box-shadow: 0 4px 0 #2A70C2;
+            z-index: 20;
+        }
+        .drag-label.locked {
+            background-color: var(--correct);
+            box-shadow: 0 4px 0 #05A077;
+            cursor: default;
+        }
+        .message-box {
+            text-align: center;
+            font-size: 26px;
+            font-weight: bold;
+            color: var(--correct);
+            margin-top: 10px;
+            height: 30px;
+        }
+
+        /* SVG 圖片共用樣式 */
+        .svg-illustration {
+            width: 100%;
+            height: 100%;
+            border-radius: 12px;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="main-container">
+    
+    <!-- 場景 1：乘法重溫 -->
+    <div class="scene active" id="scene1">
+        <h1>場景一：乘法重溫</h1>
+        <button class="speaker-btn" onclick="speak('今日係學校活動，全班嚟到遊樂場。不如你幫手數一數，總共有幾多個小朋友吖？')">🔊</button>
+        
+        <p style="font-weight: bold;">今天是學校活動，全班來到遊樂場。幫忙數一數有多少個小朋友？</p>
+
+        <div class="scene1-layout">
+            <div id="image-container" class="image-left">
+                <!-- 內嵌精美的 SVG 遊樂場插圖 (秒載入) -->
+                <svg viewBox="0 0 800 400" xmlns="http://www.w3.org/2000/svg" class="svg-illustration" style="background:#87CEEB;">
+                    <!-- 太陽與雲朵 -->
+                    <circle cx="700" cy="80" r="45" fill="#FFD700"/>
+                    <path d="M 100 100 Q 120 70 160 100 Q 200 70 220 100 Q 240 130 190 140 Q 110 140 100 100 Z" fill="white" opacity="0.9"/>
+                    <path d="M 500 140 Q 520 110 560 140 Q 600 110 620 140 Q 640 170 590 180 Q 510 180 500 140 Z" fill="white" opacity="0.8"/>
+                    <!-- 摩天輪 -->
+                    <g stroke-width="6" stroke="#444">
+                        <line x1="400" y1="300" x2="300" y2="120"/>
+                        <line x1="400" y1="300" x2="500" y2="120"/>
+                        <circle cx="400" cy="120" r="110" fill="none" stroke="#FF4500" stroke-width="10"/>
+                        <line x1="290" y1="120" x2="510" y2="120" stroke="#FF4500" stroke-width="4"/>
+                        <line x1="400" y1="10" x2="400" y2="230" stroke="#FF4500" stroke-width="4"/>
+                        <line x1="322" y1="42" x2="478" y2="198" stroke="#FF4500" stroke-width="4"/>
+                        <line x1="322" y1="198" x2="478" y2="42" stroke="#FF4500" stroke-width="4"/>
+                    </g>
+                    <!-- 摩天輪車廂 -->
+                    <circle cx="400" cy="10" r="18" fill="#FF1493"/>
+                    <circle cx="400" cy="230" r="18" fill="#FF1493"/>
+                    <circle cx="290" cy="120" r="18" fill="#00BFFF"/>
+                    <circle cx="510" cy="120" r="18" fill="#00BFFF"/>
+                    <circle cx="322" cy="42" r="18" fill="#32CD32"/>
+                    <circle cx="478" cy="198" r="18" fill="#32CD32"/>
+                    <circle cx="322" cy="198" r="18" fill="#FFD700"/>
+                    <circle cx="478" cy="42" r="18" fill="#FFD700"/>
+                    <!-- 草地與樹木 -->
+                    <path d="M 0 300 Q 400 270 800 300 L 800 400 L 0 400 Z" fill="#7CFC00"/>
+                    <circle cx="150" cy="270" r="60" fill="#2E8B57"/>
+                    <circle cx="180" cy="290" r="50" fill="#3CB371"/>
+                    <circle cx="680" cy="280" r="70" fill="#2E8B57"/>
+                    <!-- 入口大門 -->
+                    <rect x="250" y="240" width="40" height="160" fill="#FF6347"/>
+                    <rect x="510" y="240" width="40" height="160" fill="#FF6347"/>
+                    <path d="M 230 250 Q 400 120 570 250 L 530 280 Q 400 180 270 280 Z" fill="#FFA500"/>
+                    <text x="400" y="235" font-family="Microsoft JhengHei, sans-serif" font-size="36" font-weight="bold" fill="white" text-anchor="middle">遊樂場</text>
+                </svg>
+            </div>
+            <div class="grid-kids">
+            </div>
+        </div>
+
+        <div class="equation-box">
+            <p>
+                <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" id="s1-n1"> × 
+                <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" id="s1-n2"> = 
+                <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" id="s1-ans1">
+            </p>
+            <p>
+                <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" id="s1-n3"> × 
+                <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" id="s1-n4"> = 
+                <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" id="s1-ans2">
+            </p>
+        </div>
+        <button class="btn btn-next" id="btn-next-1" onclick="nextScene(2)">下一頁 ➔</button>
+    </div>
+
+    <!-- 場景 2：均分 -->
+    <div class="scene" id="scene2">
+        <h1>場景二</h1>
+        <button class="speaker-btn" onclick="speak('有8個小朋友想玩旋轉木馬，將佢哋平均分成2組。首先諗下，呢個係「均分」定係「包含分」呢？揀啱咗之後，請你將小朋友「輪流」逐個拉落虛線框度，然後填寫正確嘅數字啦！')">🔊</button>
+        
+        <div id="s2-intro-container" style="display: flex; align-items: center; justify-content: center; gap: 20px; width: 100%; flex: 1; min-height: 0; margin: 10px 0;">
+            
+            <div id="scene2-image-container" style="flex: 1.5; max-width: 60%; display: flex; justify-content: center; align-items: center; height: 100%;">
+                <!-- 內嵌精美的 SVG 旋轉木馬插圖 (秒載入) -->
+                <svg viewBox="0 0 800 400" xmlns="http://www.w3.org/2000/svg" class="svg-illustration" style="background:#FFF0F5; max-height: 320px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">
+                    <!-- 底座 -->
+                    <ellipse cx="400" cy="340" rx="280" ry="40" fill="#FFB74D"/>
+                    <rect x="120" y="340" width="560" height="40" fill="#F57C00"/>
+                    <ellipse cx="400" cy="380" rx="280" ry="20" fill="#E65100"/>
+                    <!-- 中柱 -->
+                    <rect x="360" y="150" width="80" height="190" fill="#FFF59D"/>
+                    <line x1="400" y1="150" x2="400" y2="340" stroke="#FBC02D" stroke-width="10"/>
+                    <!-- 屋頂 -->
+                    <polygon points="80,150 720,150 400,50" fill="#E53935"/>
+                    <path d="M 80 150 Q 160 180 240 150 Q 320 180 400 150 Q 480 180 560 150 Q 640 180 720 150 Z" fill="#FFCDD2"/>
+                    <!-- 馬匹支柱 -->
+                    <line x1="220" y1="165" x2="220" y2="350" stroke="#B0BEC5" stroke-width="8"/>
+                    <line x1="580" y1="165" x2="580" y2="350" stroke="#B0BEC5" stroke-width="8"/>
+                    <!-- 左邊木馬 -->
+                    <g transform="translate(150, 190)">
+                        <path d="M 30 60 Q 60 20 90 60 Q 110 50 120 70 Q 100 100 70 80 Q 50 110 20 80 Z" fill="#8D6E63"/>
+                        <circle cx="95" cy="50" r="4" fill="black"/>
+                        <path d="M 20 80 L 10 120 L 25 120 L 35 90 Z" fill="#8D6E63"/>
+                        <path d="M 70 80 L 80 120 L 95 120 L 85 90 Z" fill="#8D6E63"/>
+                    </g>
+                    <!-- 右邊木馬 -->
+                    <g transform="translate(510, 170)">
+                        <path d="M 30 60 Q 60 20 90 60 Q 110 50 120 70 Q 100 100 70 80 Q 50 110 20 80 Z" fill="#78909C"/>
+                        <circle cx="95" cy="50" r="4" fill="black"/>
+                        <path d="M 20 80 L 10 120 L 25 120 L 35 90 Z" fill="#78909C"/>
+                        <path d="M 70 80 L 80 120 L 95 120 L 85 90 Z" fill="#78909C"/>
+                    </g>
+                    <!-- 頂部旗幟 -->
+                    <line x1="400" y1="50" x2="400" y2="10" stroke="#555" stroke-width="4"/>
+                    <polygon points="400,10 400,35 450,22.5" fill="#FDD835"/>
+                </svg>
+            </div>
+
+            <div id="s2-question-type" style="flex: 1; max-width: 40%; text-align: center;">
+                <p style="font-weight: bold; color: var(--primary); margin: 10px 0; font-size: 26px;">這條問題是屬於哪一種分法？</p>
+                <button class="btn btn-action" onclick="checkDivisionType('均分')" style="padding: 15px 30px; font-size: 24px;">均分</button>
+                <button class="btn btn-action" onclick="checkDivisionType('包含分')" style="padding: 15px 30px; font-size: 24px;">包含分</button>
+                <p id="s2-type-msg" style="color: var(--secondary); font-size: 20px; display: none; margin: 10px 0;"></p>
+            </div>
+            
+        </div>
+
+        <div id="s2-main-content" style="display: none; opacity: 0; transition: opacity 0.5s; width: 100%;">
+            <p style="margin: 2px 0;">把 <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" id="s2-total" style="width:40px;"> 個小朋友平均分成 <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" id="s2-groups" style="width:40px;"> 組玩旋轉木馬，每組分得 <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" id="s2-ans1" style="width:40px;"> 個小朋友。</p>
+            <p style="font-weight: bold; margin: 2px 0;">除式：<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" id="s2-eq1" style="width:40px;"> ÷ <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" id="s2-eq2" style="width:40px;"> = <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" id="s2-ans2" style="width:40px;"></p>
+            
+            <div id="s2-dist-msg" style="color: var(--secondary); font-size: 18px; min-height: 25px; font-weight: bold; margin-bottom: 5px;"></div>
+            
+            <div class="drag-area" id="s2-source"></div>
+            <div class="groups-container">
+                <div class="group-box" id="s2-g1"></div>
+                <div class="group-box" id="s2-g2"></div>
+            </div>
+            
+            <div style="margin-top: 10px;">
+                <button class="btn btn-action" onclick="toggleVerify(2)">💡 用乘法表驗證</button>
+            </div>
+            <div class="verify-text" id="s2-verify">2 × 4 = 8</div>
+        </div>
+        
+        <button class="btn btn-next" id="btn-next-2" onclick="nextScene(3)">下一頁 ➔</button>
+    </div>
+
+    <!-- 場景 3：包含分 -->
+    <div class="scene" id="scene3">
+        <h1>場景三</h1>
+        <button class="speaker-btn" onclick="speak('有12個小朋友想玩海盜船，每4個人一組。首先諗下，呢個係「均分」定係「包含分」呢？揀啱咗之後，試下用魔法筆每4個人圈成一圈，然後填寫正確嘅數字啦！')">🔊</button>
+        
+        <div id="s3-intro-container" style="display: flex; align-items: center; justify-content: center; gap: 20px; width: 100%; flex: 1; min-height: 0; margin: 10px 0;">
+            
+            <div id="scene3-image-container" style="flex: 1.5; max-width: 60%; display: flex; justify-content: center; align-items: center; height: 100%;">
+                <!-- 內嵌精美的 SVG 海盜船插圖 (秒載入) -->
+                <svg viewBox="0 0 800 400" xmlns="http://www.w3.org/2000/svg" class="svg-illustration" style="background:#E0F2F1; max-height: 320px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">
+                    <!-- 雲朵 -->
+                    <path d="M 100 100 Q 130 70 170 100 Q 210 70 240 100 Q 250 130 210 140 Q 130 140 100 100 Z" fill="white" opacity="0.9"/>
+                    <path d="M 550 120 Q 580 90 620 120 Q 660 90 690 120 Q 700 150 660 160 Q 580 160 550 120 Z" fill="white" opacity="0.8"/>
+                    <!-- 支架 -->
+                    <line x1="400" y1="80" x2="200" y2="350" stroke="#4E342E" stroke-width="16" stroke-linecap="round"/>
+                    <line x1="400" y1="80" x2="600" y2="350" stroke="#4E342E" stroke-width="16" stroke-linecap="round"/>
+                    <!-- 懸掛臂 -->
+                    <line x1="400" y1="80" x2="280" y2="240" stroke="#9E9E9E" stroke-width="8"/>
+                    <line x1="400" y1="80" x2="520" y2="240" stroke="#9E9E9E" stroke-width="8"/>
+                    <circle cx="400" cy="80" r="20" fill="#FF3D00"/>
+                    <!-- 船體 -->
+                    <path d="M 150 220 Q 400 350 650 220 L 550 270 L 250 270 Z" fill="#5D4037"/>
+                    <path d="M 150 220 Q 400 310 650 220" stroke="#3E2723" stroke-width="8" fill="none"/>
+                    <!-- 海盜裝飾 -->
+                    <rect x="360" y="190" width="80" height="60" fill="#8D6E63"/>
+                    <line x1="400" y1="190" x2="400" y2="100" stroke="#3E2723" stroke-width="6"/>
+                    <polygon points="400,100 400,150 480,125" fill="#212121"/>
+                    <!-- 骷髏頭圖示 -->
+                    <circle cx="425" cy="125" r="8" fill="white"/>
+                    <path d="M 415 135 L 435 115 M 415 115 L 435 135" stroke="white" stroke-width="3"/>
+                    <!-- 底部平台 -->
+                    <ellipse cx="400" cy="360" rx="250" ry="20" fill="#BCAAA4"/>
+                </svg>
+            </div>
+
+            <div id="s3-question-type" style="flex: 1; max-width: 40%; text-align: center;">
+                <p style="font-weight: bold; color: var(--primary); margin: 10px 0; font-size: 26px;">這條問題是屬於哪一種分法？</p>
+                <button class="btn btn-action" onclick="checkDivisionTypeS3('均分')" style="padding: 15px 30px; font-size: 24px;">均分</button>
+                <button class="btn btn-action" onclick="checkDivisionTypeS3('包含分')" style="padding: 15px 30px; font-size: 24px;">包含分</button>
+                <p id="s3-type-msg" style="color: var(--secondary); font-size: 20px; display: none; margin: 10px 0;"></p>
+            </div>
+
+        </div>
+
+        <div id="s3-main-content" style="display: none; opacity: 0; transition: opacity 0.5s; width: 100%;">
+            <p><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" id="s3-total" style="width:40px;"> 個小朋友玩海盜船，每 <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" id="s3-per-group" style="width:40px;"> 人一組，可分成 <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" id="s3-ans1" style="width:40px;"> 組。</p>
+            <p style="font-weight: bold;">除式：<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" id="s3-eq1" style="width:40px;"> ÷ <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" id="s3-eq2" style="width:40px;"> = <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" id="s3-ans2" style="width:40px;"></p>
+            
+            <div id="s3-dist-msg" style="color: var(--secondary); font-size: 18px; min-height: 25px; font-weight: bold; margin-bottom: 5px;"></div>
+            
+            <div id="s3-draw-area" style="position: relative; display: inline-block; padding: 20px; border-radius: 15px; background: #f9f9f9; box-shadow: inset 0 0 10px rgba(0,0,0,0.05);">
+                <div class="grid-kids" id="s3-source" style="grid-template-columns: repeat(4, 55px); gap: 15px; margin: 0;"></div>
+                <canvas id="s3-canvas" style="position: absolute; top: 0; left: 0; z-index: 20; touch-action: none; cursor: crosshair;"></canvas>
+            </div>
+            
+            <div style="margin-top: 10px;">
+                <button class="btn btn-action" onclick="resetS3Canvas()">🔄 重新圈</button>
+                <button class="btn btn-action" onclick="toggleVerify(3)">💡 用乘法表驗證</button>
+            </div>
+            <div class="verify-text" id="s3-verify">4 × 3 = 12</div>
+        </div>
+        
+        <button class="btn btn-next" id="btn-next-3" onclick="nextScene(4)">下一頁 ➔</button>
+    </div>
+
+    <div class="scene" id="scene4">
+        <h1 style="margin-bottom: 5px;">場景四：數字變大了！</h1>
+        <button class="speaker-btn" onclick="speak('頭先我哋用圈一圈嘅方法計 12 除以 4。但如果數字變大呢？呢度有 72 個小朋友要玩碰碰車，每 8 個人一組。用圈一圈嘅方法，你覺得方唔方便呢？')">🔊</button>
+        
+        <p style="font-weight:bold; font-size: 18px; margin: 2px 0;">剛才我們用「圈一圈」的方法計算 12 ÷ 4。但如果數字變大呢？</p>
+        
+        <div class="grid-72" id="grid-72">
+            </div>
+
+        <p style="font-size: 18px; margin: 2px 0;">有 <strong>72</strong> 個小朋友要玩碰碰車，每 <strong>8</strong> 人一組。<br>用圈一圈的方法，要圈多少次？方便嗎？</p>
+
+        <div id="s4-choices" style="margin-top: 5px;">
+            <button class="btn btn-action" onclick="answerS4(true)">方便呀</button>
+            <button class="btn btn-action" onclick="answerS4(false)">不方便，太多了</button>
+        </div>
+
+        <div id="s4-conclusion" style="display:none; margin-top:5px;">
+            <p style="color:var(--secondary); font-weight:bold; font-size: 18px; margin: 2px 0;" id="s4-feedback"></p>
+            <p style="color:var(--primary); font-weight:bold; font-size: 22px; margin: 5px 0;">我們需要一種更快、更有系統的寫法，<br>這就是「除法直式」。</p>
+            <button class="btn" onclick="nextScene(5)" style="background-color: var(--correct); box-shadow: 0 4px 0 #05A077; color: white; margin-top: 5px; padding: 8px 16px;">認識除法直式 ➔</button>
+        </div>
+    </div>
+
+    <div class="scene" id="scene5">
+        <h1>場景五：除法直式 (72 ÷ 8)</h1>
+        <button class="speaker-btn" onclick="speak('我哋需要一種更快、更有系統嘅寫法，就係除法直式喇！一齊睇下點樣用直式計算 72 除以 8 吖。你可以自己填，或者㩒「播放動畫」。')">🔊</button>
+        
+        <div id="anim-step-text" style="font-weight:bold; color:var(--primary); height:50px; display:flex; align-items:center; justify-content:center; text-align:center; padding:0 20px; font-size: 24px; background: #e9f5ff; border-radius: 10px; margin-bottom: 10px; width: 90%;">
+            請嘗試自己填寫，或按下「播放動畫」
+        </div>
+
+        <div>
+            <button class="btn btn-action" onclick="playAnimation()">▶️ 播放動畫</button>
+        </div>
+        
+        <div class="vertical-math" id="div-math">
+            <div class="v-row">
+                <div class="v-cell"></div>
+                <div class="v-cell-narrow"></div>
+                <div class="v-cell"></div>
+                <div class="v-cell"><input type="text" inputmode="numeric" pattern="[0-9]*" class="v-input" id="q1" maxlength="1"></div>
+            </div>
+            <div class="v-row">
+                <div class="v-cell" id="d1">8</div>
+                <div class="v-cell-narrow v-bracket"></div>
+                <div class="v-cell v-line-top" id="n1">7</div>
+                <div class="v-cell v-line-top" id="n2">2</div>
+            </div>
+            <div class="v-row">
+                <div class="v-cell"></div>
+                <div class="v-cell-narrow"></div>
+                <div class="v-cell"><input type="text" inputmode="numeric" pattern="[0-9]*" class="v-input" id="p1" maxlength="1"></div>
+                <div class="v-cell"><input type="text" inputmode="numeric" pattern="[0-9]*" class="v-input" id="p2" maxlength="1"></div>
+            </div>
+            <div class="v-row" style="height:5px;">
+                <div class="v-cell"></div>
+                <div class="v-cell-narrow"></div>
+                <div class="v-cell v-line-bottom"></div><div class="v-cell v-line-bottom"></div>
+            </div>
+            </div>
+
+        <button class="btn btn-next" id="btn-next-5" onclick="nextScene(6)">下一頁 ➔</button>
+    </div>
+
+    <div class="scene" id="scene6">
+        <h1>場景六：認識直式各部分</h1>
+        <button class="speaker-btn" onclick="speak('最後一個挑戰！請你將正確嘅名稱標籤，拉去直式對應嘅位置啦。全部答啱就完成喇，畀心機！')">🔊</button>
+        <p>將右邊的標籤拖曳到直式的正確位置：</p>
+        
+        <div class="scene6-layout">
+            <div class="static-vertical">
+                <div class="label-drop-zone" id="zone-quotient" data-accept="quotient"></div>
+                <div class="label-drop-zone" id="zone-divisor" data-accept="divisor"></div>
+                <div class="label-drop-zone" id="zone-dividend" data-accept="dividend"></div>
+
+                <div class="v-row"><div class="v-cell"></div><div class="v-cell-narrow"></div><div class="v-cell" style="color:var(--correct);">9</div></div>
+                <div class="v-row"><div class="v-cell" style="color:var(--secondary);">8</div><div class="v-cell-narrow v-bracket"></div><div class="v-cell v-line-top" style="color:var(--primary);">7</div><div class="v-cell v-line-top" style="color:var(--primary);">2</div></div>
+                <div class="v-row"><div class="v-cell"></div><div class="v-cell-narrow"></div><div class="v-cell">7</div><div class="v-cell">2</div></div>
+                <div class="v-row" style="height:5px;"><div class="v-cell"></div><div class="v-cell-narrow"></div><div class="v-cell v-line-bottom"></div><div class="v-cell v-line-bottom"></div></div>
+                </div>
+
+            <div class="labels-container">
+                <div class="drag-label scene6-label" data-type="dividend">被除數</div>
+                <div class="drag-label scene6-label" data-type="quotient">商</div>
+                <div class="drag-label scene6-label" data-type="divisor">除數</div>
+            </div>
+        </div>
+
+        <div class="message-box" id="s6-msg"></div>
+    </div>
+
+    <div id="number-pad">
+        <button class="pad-btn" onclick="pressKey('1')">1</button>
+        <button class="pad-btn" onclick="pressKey('2')">2</button>
+        <button class="pad-btn" onclick="pressKey('3')">3</button>
+        <button class="pad-btn" onclick="pressKey('4')">4</button>
+        <button class="pad-btn" onclick="pressKey('5')">5</button>
+        <button class="pad-btn" onclick="pressKey('6')">6</button>
+        <button class="pad-btn" onclick="pressKey('7')">7</button>
+        <button class="pad-btn" onclick="pressKey('8')">8</button>
+        <button class="pad-btn" onclick="pressKey('9')">9</button>
+        <button class="pad-btn action-btn" onclick="closeKeypad()">完成</button>
+        <button class="pad-btn" onclick="pressKey('0')">0</button>
+        <button class="pad-btn delete-btn" onclick="deleteKey()">⌫</button>
+    </div>
+
+</div>
+
+<script>
+    function speak(text) {
+        return new Promise(resolve => {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'zh-HK';
+                utterance.rate = 0.9;
+                
+                let isResolved = false;
+                const done = () => {
+                    if (!isResolved) {
+                        isResolved = true;
+                        resolve();
+                    }
+                };
+                utterance.onend = done;
+                utterance.onerror = done;
+                
+                window.speechSynthesis.speak(utterance);
+                setTimeout(done, Math.max(3000, text.length * 300));
+            } else {
+                alert("你的瀏覽器不支援語音功能。");
+                resolve();
+            }
+        });
+    }
+
+    function nextScene(num) {
+        document.querySelectorAll('.scene').forEach(s => {
+            s.classList.remove('active');
+            s.style.marginTop = '0px'; 
+        });
+        document.getElementById('scene' + num).classList.add('active');
+        window.speechSynthesis.cancel(); 
+        closeKeypad(); 
+        
+        if(num === 4) {
+            speak('頭先我哋用圈一圈嘅方法計 12 除以 4。但如果數字變大呢？呢度有 72 個小朋友要玩碰碰車，每 8 個人一組。用圈一圈嘅方法，你覺得方唔方便呢？');
+        }
+    }
+
+    function init() {
+        initKeypad();
+
+        const grid = document.querySelector('.grid-kids');
+        if (grid) {
+            grid.innerHTML = '';
+            for(let i=0; i<20; i++) {
+                grid.innerHTML += `<div>🧒</div>`;
+            }
+        }
+
+        const grid72 = document.getElementById('grid-72');
+        if (grid72) {
+            let html72 = '';
+            for(let i=0; i<72; i++) {
+                html72 += `<div>🧒</div>`;
+            }
+            grid72.innerHTML = html72;
+        }
+        
+        const checkS1 = () => {
+            const el1 = document.getElementById('s1-n1'), el2 = document.getElementById('s1-n2'), a1El = document.getElementById('s1-ans1');
+            const el3 = document.getElementById('s1-n3'), el4 = document.getElementById('s1-n4'), a2El = document.getElementById('s1-ans2');
+            
+            if (!el1 || !el2 || !a1El || !el3 || !el4 || !a2El) return;
+            
+            const v1 = el1.value, v2 = el2.value, a1 = a1El.value;
+            const v3 = el3.value, v4 = el4.value, a2 = a2El.value;
+            
+            const pair1 = [v1, v2].sort().join(',');
+            const pair2 = [v3, v4].sort().join(',');
+            
+            if (pair1 === '4,5' && pair2 === '4,5' && ((v1=='4' && v3=='5') || (v1=='5' && v3=='4')) && a1 === '20' && a2 === '20') {
+                ['s1-n1','s1-n2','s1-ans1','s1-n3','s1-n4','s1-ans2'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.classList.add('correct');
+                });
+                const nextBtn = document.getElementById('btn-next-1');
+                if (nextBtn) nextBtn.style.display = 'inline-block';
+            } else {
+                ['s1-n1','s1-n2','s1-ans1','s1-n3','s1-n4','s1-ans2'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.classList.remove('correct');
+                });
+                const nextBtn = document.getElementById('btn-next-1');
+                if (nextBtn) nextBtn.style.display = 'none';
+            }
+        };
+        ['s1-n1','s1-n2','s1-ans1','s1-n3','s1-n4','s1-ans2'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('input', checkS1);
+        });
+
+        genKids('s2-source', 8);
+        genKids('s3-source', 12);
+        
+        const checkS2 = () => {
+            const tEl = document.getElementById('s2-total'), gEl = document.getElementById('s2-groups'), a1El = document.getElementById('s2-ans1');
+            const e1El = document.getElementById('s2-eq1'), e2El = document.getElementById('s2-eq2'), a2El = document.getElementById('s2-ans2');
+            if (!tEl || !gEl || !a1El || !e1El || !e2El || !a2El) return;
+            
+            const t = tEl.value, g = gEl.value, a1 = a1El.value, e1 = e1El.value, e2 = e2El.value, a2 = a2El.value;
+            
+            const inputs = ['s2-total', 's2-groups', 's2-ans1', 's2-eq1', 's2-eq2', 's2-ans2'];
+            const nextBtn = document.getElementById('btn-next-2');
+            
+            if(t === '8' && g === '2' && a1 === '4' && e1 === '8' && e2 === '2' && a2 === '4') {
+                inputs.forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('correct'); });
+                if (nextBtn) nextBtn.style.display = 'inline-block';
+            } else {
+                inputs.forEach(id => { const el = document.getElementById(id); if (el) el.classList.remove('correct'); });
+                if (nextBtn) nextBtn.style.display = 'none';
+            }
+        };
+        const checkS3 = () => {
+            const tEl = document.getElementById('s3-total'), pEl = document.getElementById('s3-per-group'), a1El = document.getElementById('s3-ans1');
+            const e1El = document.getElementById('s3-eq1'), e2El = document.getElementById('s3-eq2'), a2El = document.getElementById('s3-ans2');
+            if (!tEl || !pEl || !a1El || !e1El || !e2El || !a2El) return;
+
+            const t = tEl.value, p = pEl.value, a1 = a1El.value, e1 = e1El.value, e2 = e2El.value, a2 = a2El.value;
+            
+            const inputs = ['s3-total', 's3-per-group', 's3-ans1', 's3-eq1', 's3-eq2', 's3-ans2'];
+            const nextBtn = document.getElementById('btn-next-3');
+            
+            if(t === '12' && p === '4' && a1 === '3' && e1 === '12' && e2 === '4' && a2 === '3') {
+                inputs.forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('correct'); });
+                if (nextBtn) nextBtn.style.display = 'inline-block';
+            } else {
+                inputs.forEach(id => { const el = document.getElementById(id); if (el) el.classList.remove('correct'); });
+                if (nextBtn) nextBtn.style.display = 'none';
+            }
+        };
+        ['s2-total','s2-groups','s2-ans1','s2-eq1','s2-eq2','s2-ans2'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('input', checkS2);
+        });
+        ['s3-total','s3-per-group','s3-ans1','s3-eq1','s3-eq2','s3-ans2'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('input', checkS3);
+        });
+
+        const checkS5 = () => {
+             const answers = { q1:'9', p1:'7', p2:'2' };
+             let allCorrect = true;
+             for(let k in answers) {
+                 const el = document.getElementById(k);
+                 if (el) {
+                     if(el.value == answers[k]) {
+                         el.classList.add('correct');
+                     } else {
+                         el.classList.remove('correct');
+                         allCorrect = false;
+                     }
+                 } else {
+                     allCorrect = false;
+                 }
+             }
+             const nextBtn = document.getElementById('btn-next-5');
+             if (nextBtn) {
+                 if(allCorrect) {
+                     nextBtn.style.display = 'block';
+                 } else {
+                     nextBtn.style.display = 'none';
+                 }
+             }
+        };
+        document.querySelectorAll('#div-math input').forEach(el => el.addEventListener('input', checkS5));
+
+        setupKidsDrag();
+        setupLabelsDrag();
+        setupS3Canvas(); 
+    }
+
+    function genKids(containerId, count, draggable = true) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        container.innerHTML = '';
+        for(let i=0; i<count; i++) {
+            const kid = document.createElement('div');
+            kid.className = 'kid' + (draggable ? ' drag-kid' : '');
+            kid.innerHTML = '🧒';
+            container.appendChild(kid);
+        }
+    }
+
+    function checkDivisionType(type) {
+        const msg = document.getElementById('s2-type-msg');
+        if(type === '均分') {
+            const introContainer = document.getElementById('s2-intro-container');
+            if (introContainer) introContainer.style.display = 'none';
+            const content = document.getElementById('s2-main-content');
+            if (content) {
+                content.style.display = 'block';
+                setTimeout(() => content.style.opacity = '1', 50);
+            }
+            speak('答啱喇！係均分。而家請你將小朋友輪流逐個拉落兩個框度平均分啦。');
+        } else {
+            if (msg) {
+                msg.style.display = 'block';
+                msg.textContent = '再諗下，題目話「平均分」，即係邊種呢？';
+            }
+            speak('再諗下，題目話平均分，即係邊種呢？');
+        }
+    }
+
+    function checkDivisionTypeS3(type) {
+        const msg = document.getElementById('s3-type-msg');
+        if(type === '包含分') {
+            const introContainer = document.getElementById('s3-intro-container');
+            if (introContainer) introContainer.style.display = 'none';
+
+            const content = document.getElementById('s3-main-content');
+            if (content) {
+                content.style.display = 'block';
+                setTimeout(() => {
+                    content.style.opacity = '1';
+                    initS3CanvasSize();
+                    speak('答啱喇！係包含分。而家請你用魔法筆，每 4 個小朋友圈埋一圈啦。');
+                }, 50);
+            }
+        } else {
+            if (msg) {
+                msg.style.display = 'block';
+                msg.textContent = '再諗下，題目話「每4個人一組」，即係邊種呢？';
+            }
+            speak('再諗下，題目話每4個人一組，即係邊種呢？');
+        }
+    }
+
+    function answerS4(isConvenient) {
+        const choices = document.getElementById('s4-choices');
+        const conc = document.getElementById('s4-conclusion');
+        const feedback = document.getElementById('s4-feedback');
+        
+        if (choices) choices.style.display = 'none';
+        if (conc) conc.style.display = 'block';
+        
+        if(isConvenient) {
+            if (feedback) feedback.textContent = "真的嗎？72 個小朋友要圈 9 次呢，很容易數錯的！";
+            speak('真係方便嗎？72 個小朋友要圈 9 次咁多，好容易數錯㗎！我哋需要一種更快、更有系統嘅寫法，就係除法直式喇。');
+        } else {
+            if (feedback) feedback.textContent = "沒錯！圈 9 次實在太多、太不方便了！";
+            speak('冇錯！圈 9 次實在太多、太唔方便喇！所以我哋需要一種更快、更有系統嘅寫法，就係除法直式喇。');
+        }
+    }
+
+    let isDrawingS3 = false;
+    let s3Points = [];
+    const s3Canvas = document.getElementById('s3-canvas');
+    let s3Ctx = null;
+
+    function initS3CanvasSize() {
+        const area = document.getElementById('s3-draw-area');
+        if (!area || !s3Canvas) return;
+        s3Canvas.width = area.offsetWidth;
+        s3Canvas.height = area.offsetHeight;
+        s3Ctx = s3Canvas.getContext('2d');
+        genKids('s3-source', 12, false);
+    }
+
+    function setupS3Canvas() {
+        if (!s3Canvas) return;
+        s3Canvas.addEventListener('mousedown', startDrawS3);
+        s3Canvas.addEventListener('mousemove', drawS3);
+        s3Canvas.addEventListener('mouseup', endDrawS3);
+        s3Canvas.addEventListener('mouseleave', endDrawS3);
+
+        s3Canvas.addEventListener('touchstart', startDrawS3, {passive: false});
+        s3Canvas.addEventListener('touchmove', drawS3, {passive: false});
+        s3Canvas.addEventListener('touchend', endDrawS3);
+    }
+
+    function getS3Pos(e) {
+        const rect = s3Canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return [clientX - rect.left, clientY - rect.top];
+    }
+
+    function startDrawS3(e) {
+        if (!s3Ctx) return;
+        e.preventDefault();
+        isDrawingS3 = true;
+        s3Points = [];
+        const [x, y] = getS3Pos(e);
+        s3Points.push([x, y]);
+        
+        s3Ctx.beginPath();
+        s3Ctx.moveTo(x, y);
+    }
+
+    function drawS3(e) {
+        if (!isDrawingS3 || !s3Ctx) return;
+        e.preventDefault();
+        const [x, y] = getS3Pos(e);
+        s3Points.push([x, y]);
+        
+        s3Ctx.lineTo(x, y);
+        s3Ctx.strokeStyle = 'rgba(74, 144, 226, 0.8)';
+        s3Ctx.lineWidth = 6;
+        s3Ctx.lineCap = 'round';
+        s3Ctx.stroke();
+    }
+
+    function endDrawS3(e) {
+        if (!isDrawingS3 || !s3Ctx) return;
+        isDrawingS3 = false;
+        s3Ctx.closePath();
+        
+        let enclosedKids = [];
+        const kids = document.querySelectorAll('#s3-source .kid');
+        
+        kids.forEach(kid => {
+            if (kid.dataset.grouped === 'true') return;
+            
+            const kRect = kid.getBoundingClientRect();
+            const cRect = s3Canvas.getBoundingClientRect();
+            const kx = (kRect.left + kRect.width/2) - cRect.left;
+            const ky = (kRect.top + kRect.height/2) - cRect.top;
+            
+            if (pointInPolygon([kx, ky], s3Points)) {
+                enclosedKids.push(kid);
+            }
+        });
+        
+        s3Ctx.clearRect(0, 0, s3Canvas.width, s3Canvas.height);
+        const msg = document.getElementById('s3-dist-msg');
+        
+        if (enclosedKids.length === 4) {
+            createPermanentCircleS3(enclosedKids);
+            enclosedKids.forEach(k => k.dataset.grouped = 'true');
+            
+            if (document.querySelectorAll('#s3-source .kid[data-grouped="true"]').length === 12) {
+                if (msg) {
+                    msg.textContent = '✅ 好叻！你已經圈好晒喇！';
+                    msg.style.color = 'var(--correct)';
+                }
+                speak('好叻！你已經將佢哋每4個圈成一圈喇，而家填埋啲數字啦！');
+            } else {
+                if (msg) {
+                    msg.textContent = '✅ 圈得好！繼續圈！';
+                    msg.style.color = 'var(--correct)';
+                    setTimeout(() => msg.textContent = '', 2000);
+                }
+            }
+        } else if (enclosedKids.length > 0) {
+            if (msg) {
+                msg.textContent = `❌ 你圈咗 ${enclosedKids.length} 個，請每 4 個圈一圈！`;
+                msg.style.color = 'var(--secondary)';
+            }
+            speak('試多次，要每 4 個小朋友圈埋一齊先啱㗎。');
+            setTimeout(() => { if (msg) msg.textContent = ''; }, 2500);
+        }
+    }
+
+    function pointInPolygon(point, vs) {
+        let x = point[0], y = point[1];
+        let inside = false;
+        for (let i = 0, j = vs.length - 1; i < vs.length; j = i++) {
+            let xi = vs[i][0], yi = vs[i][1];
+            let xj = vs[j][0], yj = vs[j][1];
+            let intersect = ((yi > y) != (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi);
+            if (intersect) inside = !inside;
+        }
+        return inside;
+    }
+
+    function createPermanentCircleS3(kidsArr) {
+        const area = document.getElementById('s3-draw-area');
+        if (!area) return;
+        const aRect = area.getBoundingClientRect();
+        
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        kidsArr.forEach(kid => {
+            const rect = kid.getBoundingClientRect();
+            minX = Math.min(minX, rect.left - aRect.left);
+            minY = Math.min(minY, rect.top - aRect.top);
+            maxX = Math.max(maxX, rect.right - aRect.left);
+            maxY = Math.max(maxY, rect.bottom - aRect.top);
+        });
+        
+        const circle = document.createElement('div');
+        circle.className = 'permanent-circle';
+        circle.style.position = 'absolute';
+        circle.style.left = (minX - 8) + 'px';
+        circle.style.top = (minY - 8) + 'px';
+        circle.style.width = (maxX - minX + 16) + 'px';
+        circle.style.height = (maxY - minY + 16) + 'px';
+        circle.style.border = '4px solid #06D6A0';
+        circle.style.backgroundColor = 'rgba(6, 214, 160, 0.15)';
+        const r1 = 40 + Math.random()*20; const r2 = 40 + Math.random()*20;
+        const r3 = 40 + Math.random()*20; const r4 = 40 + Math.random()*20;
+        circle.style.borderRadius = `${r1}% ${r2}% ${r3}% ${r4}% / ${r4}% ${r3}% ${r2}% ${r1}%`;
+        circle.style.pointerEvents = 'none';
+        circle.style.zIndex = '10';
+        
+        area.appendChild(circle);
+    }
+
+    function resetS3Canvas() {
+        document.querySelectorAll('.permanent-circle').forEach(el => el.remove());
+        document.querySelectorAll('#s3-source .kid').forEach(kid => kid.dataset.grouped = 'false');
+        const msg = document.getElementById('s3-dist-msg');
+        if (msg) msg.textContent = '';
+    }
+
+    function toggleVerify(sceneNum) {
+        const text = document.getElementById(`s${sceneNum}-verify`);
+        if (text) text.style.display = text.style.display === 'block' ? 'none' : 'block';
+    }
+
+    async function playAnimation() {
+        const playBtn = document.querySelector('#scene5 .btn-action');
+        if (playBtn) playBtn.style.pointerEvents = 'none';
+
+        const delay = ms => new Promise(res => setTimeout(res, ms));
+        const setVal = (id, val) => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.value = val;
+                el.classList.add('highlight');
+                setTimeout(() => el.classList.remove('highlight'), 1000);
+            }
+        };
+        const reset = () => { document.querySelectorAll('#div-math input').forEach(el => {el.value=''; el.classList.remove('correct');}); };
+        
+        const stepText = document.getElementById('anim-step-text');
+        reset();
+        await delay(500);
+        
+        if (stepText) stepText.innerHTML = "① 用乘法表找商：8 × 9 = 72，商是 9";
+        ['n1', 'n2', 'd1'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.classList.add('highlight');
+        });
+        await speak('第一步，用乘法表搵商。8 乘 9 等於 72，所以商係 9。');
+        await delay(400); 
+        
+        if (stepText) stepText.innerHTML = "② 寫商：9 寫在除號上面，對齊個位";
+        setVal('q1', '9');
+        await speak('第二步，寫商。將 9 寫喺除號上面，記得要對齊個位呀。');
+        await delay(400);
+        
+        if (stepText) stepText.innerHTML = "③ 乘：9 × 8 = 72，寫在被除數下面";
+        setVal('p1', '7');
+        setVal('p2', '2');
+        await speak('第三步，乘。9 乘 8 等於 72，寫喺被除數嘅下面。');
+        await delay(400);
+        
+        if (stepText) stepText.innerHTML = "④ 減：72 - 72 剛好減盡";
+        ['n1', 'n2', 'd1'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.classList.remove('highlight');
+        });
+        await speak('第四步，減。72 減 72 剛好減盡，下面唔需要寫 0 㗎。');
+        
+        document.querySelectorAll('#div-math input').forEach(el => el.classList.add('correct'));
+        const nextBtn = document.getElementById('btn-next-5');
+        if (nextBtn) nextBtn.style.display = 'block';
+        
+        await delay(1000);
+        if (stepText) stepText.innerHTML = "✅ 完成！這就是除法直式的 4 個步驟。";
+
+        if (playBtn) playBtn.style.pointerEvents = 'auto';
+    }
+
+    let activeDragEl = null;
+    let dragOffsetX = 0;
+    let dragOffsetY = 0;
+    let startParent = null;
+    
+    function setupKidsDrag() {
+        const kids = document.querySelectorAll('.drag-kid');
+        kids.forEach(kid => {
+            kid.addEventListener('touchstart', dragStart, {passive: false});
+            kid.addEventListener('mousedown', dragStart);
+        });
+    }
+
+    function setupLabelsDrag() {
+        const labels = document.querySelectorAll('.scene6-label');
+        labels.forEach(label => {
+            label.addEventListener('touchstart', dragStart, {passive: false});
+            label.addEventListener('mousedown', dragStart);
+        });
+    }
+
+    function dragStart(e) {
+        if(e.target.classList.contains('locked')) return;
+        e.preventDefault(); 
+        
+        activeDragEl = e.target;
+        startParent = activeDragEl.parentNode;
+        
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        
+        const rect = activeDragEl.getBoundingClientRect();
+        dragOffsetX = clientX - rect.left;
+        dragOffsetY = clientY - rect.top;
+
+        document.body.appendChild(activeDragEl);
+        activeDragEl.style.position = 'fixed';
+        activeDragEl.style.zIndex = '9999';
+        activeDragEl.style.left = (clientX - dragOffsetX) + 'px';
+        activeDragEl.style.top = (clientY - dragOffsetY) + 'px';
+        activeDragEl.style.margin = '0';
+
+        document.addEventListener('touchmove', dragMove, {passive: false});
+        document.addEventListener('mousemove', dragMove);
+        document.addEventListener('touchend', dragEnd);
+        document.addEventListener('mouseup', dragEnd);
+    }
+
+    function dragMove(e) {
+        if (!activeDragEl) return;
+        e.preventDefault();
+        
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        
+        activeDragEl.style.left = (clientX - dragOffsetX) + 'px';
+        activeDragEl.style.top = (clientY - dragOffsetY) + 'px';
+    }
+
+    function dragEnd(e) {
+        if (!activeDragEl) return;
+        
+        const clientX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
+        const clientY = e.changedTouches ? e.changedTouches[0].clientY : e.clientY;
+        
+        activeDragEl.style.display = 'none';
+        const elUnder = document.elementFromPoint(clientX, clientY);
+        activeDragEl.style.display = 'block';
+        
+        let handled = false;
+
+        if(activeDragEl.classList.contains('drag-kid')) {
+            const groupBox = elUnder ? elUnder.closest('.group-box') : null;
+            const sourceBox = elUnder ? elUnder.closest('.drag-area') : null;
+            
+            if(groupBox) {
+                if (groupBox.closest('#scene2')) {
+                    const g1 = document.getElementById('s2-g1');
+                    const g2 = document.getElementById('s2-g2');
+                    let targetIsG1 = groupBox.id === 's2-g1';
+                    
+                    let countG1 = g1 ? g1.querySelectorAll('.kid').length : 0;
+                    let countG2 = g2 ? g2.querySelectorAll('.kid').length : 0;
+                    
+                    if (startParent === g1) countG1--;
+                    if (startParent === g2) countG2--;
+
+                    const msg = document.getElementById('s2-dist-msg');
+                    if (targetIsG1 && countG1 > countG2) {
+                        speak('要輪流分呀，一個左邊，一個右邊！');
+                        if (msg) {
+                            msg.textContent = '❌ 請輪流分：一邊一個！';
+                            setTimeout(() => msg.textContent = '', 2000);
+                        }
+                    } else if (!targetIsG1 && countG2 > countG1) {
+                        speak('要輪流分呀，一個左邊，一個右邊！');
+                        if (msg) {
+                            msg.textContent = '❌ 請輪流分：一邊一個！';
+                            setTimeout(() => msg.textContent = '', 2000);
+                        }
+                    } else {
+                        groupBox.appendChild(activeDragEl);
+                        resetDragStyles();
+                        handled = true;
+                    }
+                } else {
+                    groupBox.appendChild(activeDragEl);
+                    resetDragStyles();
+                    handled = true;
+                }
+            } else if (sourceBox) {
+                sourceBox.appendChild(activeDragEl);
+                resetDragStyles();
+                handled = true;
+            }
+        } 
+        else if (activeDragEl.classList.contains('scene6-label')) {
+            const dropZone = elUnder ? elUnder.closest('.label-drop-zone') : null;
+            
+            if(dropZone) {
+                const requiredType = dropZone.getAttribute('data-accept');
+                const labelType = activeDragEl.getAttribute('data-type');
+                
+                if(requiredType === labelType) {
+                    dropZone.appendChild(activeDragEl);
+                    resetDragStyles();
+                    activeDragEl.classList.add('locked');
+                    activeDragEl.style.boxShadow = 'none';
+                    handled = true;
+                    checkScene6Complete();
+                } else {
+                    const msg = document.getElementById('s6-msg');
+                    if (msg) {
+                        msg.textContent = '位置不對喔，再試一次！';
+                        msg.style.color = 'var(--secondary)';
+                        setTimeout(()=> msg.textContent='', 2000);
+                    }
+                }
+            }
+        }
+
+        if(!handled && startParent) {
+            startParent.appendChild(activeDragEl);
+            resetDragStyles();
+        }
+
+        document.removeEventListener('touchmove', dragMove);
+        document.removeEventListener('mousemove', dragMove);
+        document.removeEventListener('touchend', dragEnd);
+        document.removeEventListener('mouseup', dragEnd);
+        activeDragEl = null;
+    }
+
+    function resetDragStyles() {
+        if (!activeDragEl) return;
+        activeDragEl.style.position = 'relative';
+        activeDragEl.style.left = '0';
+        activeDragEl.style.top = '0';
+        activeDragEl.style.zIndex = '10';
+        activeDragEl.style.margin = '';
+    }
+
+    function checkScene6Complete() {
+        const lockedCount = document.querySelectorAll('.scene6-label.locked').length;
+        if(lockedCount === 3) {
+            const msg = document.getElementById('s6-msg');
+            if (msg) {
+                msg.textContent = '✅ 完成！你真棒！';
+                msg.style.color = 'var(--correct)';
+            }
+            speak('完成！你真棒！');
+        }
+    }
+
+    let activeInput = null;
+
+    function initKeypad() {
+        const inputs = document.querySelectorAll('input[type="text"]');
+        inputs.forEach(input => {
+            input.setAttribute('readonly', true);
+            input.addEventListener('click', function(e) {
+                e.stopPropagation();
+                if(activeInput) activeInput.classList.remove('active-input');
+                activeInput = this;
+                activeInput.classList.add('active-input');
+                
+                const pad = document.getElementById('number-pad');
+                if (pad) pad.classList.add('show');
+
+                const scene = this.closest('.scene');
+                const container = document.getElementById('main-container');
+                if (scene && container && pad) {
+                    const currentMarginTop = parseFloat(getComputedStyle(scene).marginTop) || 0;
+                    const shiftAmount = -currentMarginTop;
+
+                    const inputRect = this.getBoundingClientRect();
+                    const containerRect = container.getBoundingClientRect();
+                    const padHeight = pad.offsetHeight || 250;
+                    const padFinalTop = containerRect.bottom - padHeight;
+
+                    const unshiftedInputBottom = inputRect.bottom + shiftAmount;
+
+                    let neededShift = 0;
+                    if (unshiftedInputBottom > padFinalTop) {
+                        neededShift = unshiftedInputBottom - padFinalTop + 20; 
+                    }
+
+                    scene.style.transition = 'margin-top 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+                    scene.style.marginTop = `-${neededShift}px`;
+                }
+            });
+        });
+
+        document.addEventListener('click', function(e) {
+            if(!e.target.closest('#number-pad') && e.target.tagName !== 'INPUT') {
+                closeKeypad();
+            }
+        });
+    }
+
+    function pressKey(num) {
+        if(!activeInput) return;
+        const max = activeInput.getAttribute('maxlength') || 2;
+        if(activeInput.value.length < max) {
+            activeInput.value += num;
+            activeInput.dispatchEvent(new Event('input')); 
+        }
+    }
+
+    function deleteKey() {
+        if(!activeInput) return;
+        activeInput.value = activeInput.value.slice(0, -1);
+        activeInput.dispatchEvent(new Event('input')); 
+    }
+
+    function closeKeypad() {
+        const pad = document.getElementById('number-pad');
+        if (pad) pad.classList.remove('show');
+        
+        document.querySelectorAll('.scene').forEach(scene => {
+            scene.style.transition = 'margin-top 0.3s ease';
+            scene.style.marginTop = '0px';
+        });
+
+        if(activeInput) {
+            activeInput.classList.remove('active-input');
+            activeInput = null;
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+
+</script>
+</body>
+</html>
